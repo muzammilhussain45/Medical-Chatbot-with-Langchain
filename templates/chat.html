@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MediAssist - AI Medical Assistant</title>
+    
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- FontAwesome 6 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+    <!-- Google Fonts (Inter) -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" type="text/css" href="{{ url_for('static', filename='style.css')}}"/>
+</head>
+<body class="bg-light-blue">
+
+    <div class="chat-wrapper d-flex align-items-center justify-content-center p-3">
+        <div class="card main-chat-card shadow-lg border-0 w-100">
+            
+            <!-- Header -->
+            <div class="card-header bg-white border-bottom p-3">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div class="d-flex align-items-center">
+                        <div class="avatar-container me-3">
+                            <div class="avatar-bg rounded-circle d-flex align-items-center justify-content-center">
+                                <i class="fas fa-user-md text-primary fs-4"></i>
+                            </div>
+                            <span class="status-indicator"></span>
+                        </div>
+                        <div>
+                            <h5 class="mb-0 fw-bold text-dark">MediAssist AI</h5>
+                            <small class="text-muted"><i class="fas fa-shield-alt text-success me-1"></i> Verified Health Assistant</small>
+                        </div>
+                    </div>
+                    <span class="badge bg-soft-primary text-primary px-3 py-2 rounded-pill fs-7">Online</span>
+                </div>
+            </div>
+
+            <!-- Chat Container / Body -->
+            <div id="messageFormeight" class="card-body chat-body p-4">
+                
+                <!-- Welcome Message -->
+                <div class="d-flex justify-content-start mb-4">
+                    <div class="avatar-msg me-2">
+                        <div class="avatar-bg-sm rounded-circle d-flex align-items-center justify-content-center">
+                            <i class="fas fa-robot text-primary fs-6"></i>
+                        </div>
+                    </div>
+                    <div class="msg-container msg-bot shadow-sm">
+                        <p class="mb-1">Hello! I am your AI Medical Assistant. How can I help you with your health today?</p>
+                        <span class="msg-time text-muted fs-8">Just now</span>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Quick Suggestions -->
+            <div class="px-4 py-2 bg-light border-top border-bottom d-flex gap-2 overflow-x-auto suggestions-bar">
+                <button type="button" class="btn btn-outline-primary btn-sm rounded-pill chip" onclick="sendQuickMsg('What is diabetes?')">What is diabetes?</button>
+                <button type="button" class="btn btn-outline-primary btn-sm rounded-pill chip" onclick="sendQuickMsg('what is Acne?')">what is Acne?</button>
+                <button type="button" class="btn btn-outline-primary btn-sm rounded-pill chip" onclick="sendQuickMsg('How to manage fever?')">How to manage fever?</button>
+            </div>
+
+            <!-- Input Footer -->
+            <div class="card-footer bg-white border-0 p-3">
+                <form id="messageArea" class="d-flex align-items-center gap-2">
+                    <input type="text" id="text" name="msg" placeholder="Type your health query..." autocomplete="off" class="form-control rounded-pill px-4 border-0 bg-light" required/>
+                    <button type="submit" id="send" class="btn btn-primary rounded-circle send-btn d-flex align-items-center justify-content-center">
+                        <i class="fas fa-paper-plane"></i>
+                    </button>
+                </form>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- jQuery -->
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    
+    <script>
+        function getTimeString() {
+            const date = new Date();
+            const hours = date.getHours().toString().padStart(2, '0');
+            const minutes = date.getMinutes().toString().padStart(2, '0');
+            return `${hours}:${minutes}`;
+        }
+
+        function scrollToBottom() {
+            const chatBody = document.getElementById("messageFormeight");
+            chatBody.scrollTop = chatBody.scrollHeight;
+        }
+
+        function sendQuickMsg(text) {
+            $("#text").val(text);
+            $("#messageArea").submit();
+        }
+
+        $(document).ready(function() {
+            $("#messageArea").on("submit", function(event) {
+                event.preventDefault();
+                
+                var rawText = $("#text").val().trim();
+                if(!rawText) return;
+
+                const timeStr = getTimeString();
+
+                // Append User Message
+                var userHtml = `
+                    <div class="d-flex justify-content-end mb-4">
+                        <div class="msg-container msg-user shadow-sm">
+                            <p class="mb-1">${rawText}</p>
+                            <span class="msg-time text-white-50 fs-8">${timeStr}</span>
+                        </div>
+                    </div>
+                `;
+                
+                $("#text").val("");
+                $("#messageFormeight").append(userHtml);
+                scrollToBottom();
+
+                // Append Loading Bubble
+                var loadingId = "loading-" + Date.now();
+                var loadingHtml = `
+                    <div id="${loadingId}" class="d-flex justify-content-start mb-4">
+                        <div class="avatar-msg me-2">
+                            <div class="avatar-bg-sm rounded-circle d-flex align-items-center justify-content-center">
+                                <i class="fas fa-robot text-primary fs-6"></i>
+                            </div>
+                        </div>
+                        <div class="msg-container msg-bot shadow-sm d-flex align-items-center">
+                            <div class="typing-indicator">
+                                <span></span><span></span><span></span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                $("#messageFormeight").append(loadingHtml);
+                scrollToBottom();
+
+                // AJAX Request
+                $.ajax({
+                    data: { msg: rawText },
+                    type: "POST",
+                    url: "/get",
+                }).done(function(data) {
+                    $(`#${loadingId}`).remove();
+                    const botTime = getTimeString();
+                    var botHtml = `
+                        <div class="d-flex justify-content-start mb-4">
+                            <div class="avatar-msg me-2">
+                                <div class="avatar-bg-sm rounded-circle d-flex align-items-center justify-content-center">
+                                    <i class="fas fa-robot text-primary fs-6"></i>
+                                </div>
+                            </div>
+                            <div class="msg-container msg-bot shadow-sm">
+                                <p class="mb-1">${data}</p>
+                                <span class="msg-time text-muted fs-8">${botTime}</span>
+                            </div>
+                        </div>
+                    `;
+                    $("#messageFormeight").append(botHtml);
+                    scrollToBottom();
+                }).fail(function() {
+                    $(`#${loadingId}`).remove();
+                    var errorHtml = `
+                        <div class="d-flex justify-content-start mb-4">
+                            <div class="msg-container msg-bot bg-danger text-white shadow-sm">
+                                <p class="mb-0">Something went wrong. Please try again.</p>
+                            </div>
+                        </div>
+                    `;
+                    $("#messageFormeight").append(errorHtml);
+                    scrollToBottom();
+                });
+            });
+        });
+    </script>
+</body>
+</html>
